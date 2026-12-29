@@ -234,7 +234,7 @@ func TestChallengeExpires(t *testing.T) {
 }
 
 func TestChallengeRejectsBadInput(t *testing.T) {
-	_, serverPriv := keyFromSeed(t, "fa47c97c32dea18dcd4d72190d8eef8cee9d0d4c57f0e8bd81f3a0a606eaff3a")
+	serverPriv, _ := keyFromSeed(t, "fa47c97c32dea18dcd4d72190d8eef8cee9d0d4c57f0e8bd81f3a0a606eaff3a")
 	svc := auth.NewService(serverPriv)
 	if _, err := svc.NewChallenge("short", strings.Repeat("a", 64)); err == nil {
 		t.Fatal("bad client pub accepted")
