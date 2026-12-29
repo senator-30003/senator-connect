@@ -1,0 +1,37 @@
+# Сборка и артефакты
+build/
+dist/
+*.apk
+*.aab
+
+# Go
+agent/dist/
+*.test
+*.out
+
+# Gradle / Android
+.gradle/
+android/.gradle/
+android/local.properties
+android/**/build/
+*.iml
+.idea/
+
+# Ключи, секреты, состояние агента и профили
+*.keystore
+*.jks
+*.key
+*.pem
+*.crt
+secrets*
+state/
+local.properties
+agent.key
+clients.json
+clients.json.bak
+profiles.enc
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+*.swp

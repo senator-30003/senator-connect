@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    name: Linux agent (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check agent module
+        id: check
+        run: |
+          if [ -f agent/go.mod ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "agent/go.mod not found yet — skipping Go steps"
+          fi
+
+      - name: Set up Go 1.23
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache: true
+          cache-dependency-path: agent/go.sum
+
+      - name: Vet and test
+        if: steps.check.outputs.exists == 'true'
+        working-directory: agent
+        run: |
+          go vet ./...
+          go test -race ./...
+
+      - name: Build linux/amd64 and linux/arm64
+        if: steps.check.outputs.exists == 'true'
+        working-directory: agent
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o dist/senator-connect-agent-linux-amd64 ./cmd/senator-agent
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/senator-connect-agent-linux-arm64 ./cmd/senator-agent
+
+      - name: Upload agent artifacts
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: senator-connect-agent
+          path: |
+            agent/dist/senator-connect-agent-linux-amd64
+            agent/dist/senator-connect-agent-linux-arm64
+            agent/deploy/
+          if-no-files-found: error
+
+  android:
+    name: Android client
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Android project
+        id: check
+        run: |
+          if [ -f android/settings.gradle.kts ] || [ -f android/settings.gradle ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Android Gradle project not found yet — skipping Android steps"
+          fi
+
+      - name: Set up JDK 17
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.10.2
+        if: steps.check.outputs.exists == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Set up Android SDK
+        if: steps.check.outputs.exists == 'true'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform 35 and build-tools 35.0.0
+        if: steps.check.outputs.exists == 'true'
+        run: |
+          (yes || true) | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Test and assemble debug APK
+        if: steps.check.outputs.exists == 'true'
+        working-directory: android
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Upload debug APK
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: senator-connect-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

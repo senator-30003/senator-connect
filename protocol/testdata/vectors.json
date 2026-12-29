@@ -1,0 +1,246 @@
+{
+  "protocol_version": 1,
+  "description": "Test vectors for Senator Connect protocol v1. Test keys are not secrets.",
+  "canonical_format": "senator-connect-v1\\n<domain>\\n<hex(client_pub)>\\n<hex(server_pub)>\\n<client_nonce>\\n<server_nonce>",
+  "keys": {
+    "client": {
+      "seed_hex": "eccee26023a71c4ba31f31dcfd123fe6f8e913944a94e4bd1310988ebc3c8ec0",
+      "pub_hex": "bc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a"
+    },
+    "server": {
+      "seed_hex": "fa47c97c32dea18dcd4d72190d8eef8cee9d0d4c57f0e8bd81f3a0a606eaff3a",
+      "pub_hex": "d1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1"
+    }
+  },
+  "pair": {
+    "code": "7K3M9Q2X4B8D",
+    "client_pub": "bc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a",
+    "server_pub": "d1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1",
+    "client_nonce": "a81da47e22000478f5ff63cc9761c2e6f068ee99d95110ca55274a41784ac851",
+    "server_nonce": "d2683d8fb14be8cf6f209f54dec84e05ed469766f7b6e5cca45fd578ecbfb289",
+    "canonical": "senator-connect-v1\npair\nbc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a\nd1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1\na81da47e22000478f5ff63cc9761c2e6f068ee99d95110ca55274a41784ac851\nd2683d8fb14be8cf6f209f54dec84e05ed469766f7b6e5cca45fd578ecbfb289",
+    "proof_hex": "cab44ab6a9f529559ad141568eb06878b4b2120ecb68915493f87251982c8e82",
+    "client_signature_hex": "d3321f4066f0ee8db4c044deb54da4c6336a7137a8c2549821f766d3c3ac0825fa7381bdb71e856f9a1ff79e118fa12957c5fdd620946e31b4113f22af9fce0d"
+  },
+  "auth": {
+    "client_pub": "bc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a",
+    "server_pub": "d1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1",
+    "client_nonce": "152e12621bca5eb9aea9cda774e318a8befde24c32ccc24ba8fc3f6ddf875831",
+    "server_nonce": "9e8d44b4d73326cb294fea6452edff4a59a6bc17548d2f406790e282b06de619",
+    "canonical": "senator-connect-v1\nauth\nbc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a\nd1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1\n152e12621bca5eb9aea9cda774e318a8befde24c32ccc24ba8fc3f6ddf875831\n9e8d44b4d73326cb294fea6452edff4a59a6bc17548d2f406790e282b06de619",
+    "server_signature_hex": "39b66df3d3452274942f8bef9d9a5aebff3f7e3251ea830d7d172c05f61e8b010dd520fb5a4542d3165dadc043b44d73bea100d0446e0fc6185fc051edb7b504",
+    "client_signature_hex": "06c9b1693b1b6b306b08169729183c8931673801cdf25c8684ed1ce317932ccd5488492fda92e15c5905e6390522b870d4e3e97ce785dcb659657981bf0ffe02"
+  },
+  "cert_sha256_example": {
+    "input_utf8": "senator-connect-test-certificate-v1",
+    "sha256_hex": "dcb42ef21274eca8c6d4fb6464373e51f2722364d12fff022ad44b7f17f81268"
+  },
+  "frames": {
+    "pair_begin": {
+      "v": 1,
+      "type": "pair_begin",
+      "id": "pair-1",
+      "payload": {
+        "code": "7K3M9Q2X4B8D",
+        "client_pub": "bc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a",
+        "client_name": "Test Phone",
+        "client_nonce": "a81da47e22000478f5ff63cc9761c2e6f068ee99d95110ca55274a41784ac851"
+      }
+    },
+    "pair_challenge": {
+      "v": 1,
+      "type": "pair_challenge",
+      "id": "pair-1",
+      "payload": {
+        "server_pub": "d1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1",
+        "server_nonce": "d2683d8fb14be8cf6f209f54dec84e05ed469766f7b6e5cca45fd578ecbfb289",
+        "proof": "cab44ab6a9f529559ad141568eb06878b4b2120ecb68915493f87251982c8e82",
+        "cert_sha256": "dcb42ef21274eca8c6d4fb6464373e51f2722364d12fff022ad44b7f17f81268"
+      }
+    },
+    "pair_finish": {
+      "v": 1,
+      "type": "pair_finish",
+      "id": "pair-1",
+      "payload": {
+        "sig": "d3321f4066f0ee8db4c044deb54da4c6336a7137a8c2549821f766d3c3ac0825fa7381bdb71e856f9a1ff79e118fa12957c5fdd620946e31b4113f22af9fce0d"
+      }
+    },
+    "pair_ok": {
+      "v": 1,
+      "type": "pair_ok",
+      "id": "pair-1",
+      "payload": {
+        "server_pub": "d1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1",
+        "server_name": "linux-host",
+        "cert_sha256": "dcb42ef21274eca8c6d4fb6464373e51f2722364d12fff022ad44b7f17f81268",
+        "paired_at": 1767000000
+      }
+    },
+    "hello": {
+      "v": 1,
+      "type": "hello",
+      "payload": {
+        "client_pub": "bc5a97a07123f2ce361c13ed23e8500de70206eaf69619b10fd11efd510dda3a",
+        "client_nonce": "152e12621bca5eb9aea9cda774e318a8befde24c32ccc24ba8fc3f6ddf875831"
+      }
+    },
+    "challenge": {
+      "v": 1,
+      "type": "challenge",
+      "payload": {
+        "server_pub": "d1f6f9fd7d45c6697550e581c64d077a762472545155ba1bfaffddf7c72b6cd1",
+        "server_nonce": "9e8d44b4d73326cb294fea6452edff4a59a6bc17548d2f406790e282b06de619",
+        "sig": "39b66df3d3452274942f8bef9d9a5aebff3f7e3251ea830d7d172c05f61e8b010dd520fb5a4542d3165dadc043b44d73bea100d0446e0fc6185fc051edb7b504"
+      }
+    },
+    "auth": {
+      "v": 1,
+      "type": "auth",
+      "payload": {
+        "sig": "06c9b1693b1b6b306b08169729183c8931673801cdf25c8684ed1ce317932ccd5488492fda92e15c5905e6390522b870d4e3e97ce785dcb659657981bf0ffe02"
+      }
+    },
+    "auth_ok": {
+      "v": 1,
+      "type": "auth_ok",
+      "payload": {
+        "agent_version": "0.1.0",
+        "hostname": "linux-host",
+        "actions": [
+          "reboot",
+          "shutdown",
+          "sleep"
+        ]
+      }
+    },
+    "ping": {
+      "v": 1,
+      "type": "ping",
+      "id": "p-1",
+      "payload": {}
+    },
+    "pong": {
+      "v": 1,
+      "type": "pong",
+      "id": "p-1",
+      "payload": {
+        "t": 1767000001
+      }
+    },
+    "metrics_request": {
+      "v": 1,
+      "type": "metrics_request",
+      "id": "m-1",
+      "payload": {}
+    },
+    "metrics": {
+      "v": 1,
+      "type": "metrics",
+      "id": "m-1",
+      "payload": {
+        "ts": 1767000000,
+        "hostname": "linux-host",
+        "os": "Debian GNU/Linux 13",
+        "kernel": "6.12.0-1-amd64",
+        "arch": "amd64",
+        "uptime_sec": 123456,
+        "cpu": {
+          "percent": 12.5,
+          "load1": 0.42,
+          "load5": 0.38,
+          "load15": 0.31,
+          "cores": 4
+        },
+        "memory": {
+          "total": 16777216000,
+          "used": 8000000000,
+          "available": 7000000000,
+          "swap_total": 0,
+          "swap_used": 0
+        },
+        "disk": {
+          "path": "/",
+          "total": 500000000000,
+          "used": 210000000000,
+          "percent": 42.0
+        },
+        "network": {
+          "rx_bps": 1200.5,
+          "tx_bps": 340.2,
+          "interfaces": [
+            {
+              "name": "enp0s25",
+              "rx_bytes": 1000,
+              "tx_bytes": 2000
+            }
+          ]
+        },
+        "temp_cpu_c": 41.0,
+        "gpu": {
+          "name": "Test GPU",
+          "temp_c": 50.0,
+          "util_percent": 3.0
+        },
+        "power": {
+          "reboot": true,
+          "shutdown": true,
+          "sleep": true
+        }
+      }
+    },
+    "exec": {
+      "v": 1,
+      "type": "exec",
+      "id": "e-1",
+      "payload": {
+        "request_id": "req-1",
+        "command": "uptime",
+        "timeout_ms": 15000,
+        "max_output_bytes": 65536
+      }
+    },
+    "exec_result": {
+      "v": 1,
+      "type": "exec_result",
+      "id": "e-1",
+      "payload": {
+        "request_id": "req-1",
+        "exit_code": 0,
+        "stdout": "up 1 day\n",
+        "stderr": "",
+        "truncated": false,
+        "timed_out": false,
+        "duration_ms": 12
+      }
+    },
+    "power": {
+      "v": 1,
+      "type": "power",
+      "id": "pw-1",
+      "payload": {
+        "request_id": "req-2",
+        "action": "sleep"
+      }
+    },
+    "power_ack": {
+      "v": 1,
+      "type": "power_ack",
+      "id": "pw-1",
+      "payload": {
+        "request_id": "req-2",
+        "action": "sleep"
+      }
+    },
+    "error": {
+      "v": 1,
+      "type": "error",
+      "id": "e-2",
+      "payload": {
+        "request_id": "req-3",
+        "code": "bad_request",
+        "message": "empty command"
+      }
+    }
+  }
+}
