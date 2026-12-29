@@ -1,0 +1,21 @@
+[Unit]
+Description=Senator Connect agent
+Documentation=https://github.com/senator-30003/senator-connect
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=senator
+Group=senator
+ExecStart=/usr/local/bin/senator-connect-agent run
+Restart=on-failure
+RestartSec=3
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# sudo обязателен для root-хелпера питания, поэтому NoNewPrivileges=no.
+NoNewPrivileges=no
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
