@@ -327,7 +327,7 @@ class DeviceViewModel(
 
     // --- Консоль ---
 
-    fun runCommand(rawCommand: String) = consoleController.runCommand(rawCommand)
+    fun runCommand(rawCommand: String): Boolean = consoleController.runCommand(rawCommand)
 
     fun setConsoleTimeout(timeoutMs: Int) = consoleController.setTimeout(timeoutMs)
 

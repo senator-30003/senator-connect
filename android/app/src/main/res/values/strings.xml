@@ -79,4 +79,8 @@
     <string name="console_no_connection">Нет подключения к устройству</string>
     <string name="console_connection_lost">Соединение прервано во время выполнения</string>
     <string name="console_back">Назад</string>
+    <string name="console_duration">%1$d мс</string>
+
+    <string name="section_expand">Развернуть</string>
+    <string name="section_collapse">Свернуть</string>
 </resources>

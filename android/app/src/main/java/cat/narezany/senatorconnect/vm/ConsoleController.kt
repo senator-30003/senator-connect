@@ -27,23 +27,24 @@ class ConsoleController(
     private var pendingId: String? = null
     private var guardJob: Job? = null
 
-    fun runCommand(rawCommand: String) {
+    /** Отправляет команду; возвращает true, если она принята в выполнение. */
+    fun runCommand(rawCommand: String): Boolean {
         val current = _state.value
-        if (current.running) return
+        if (current.running) return false
         val command = rawCommand.trim()
         when {
             command.isEmpty() -> {
                 setInputError(DeviceMessages.EXEC_EMPTY)
-                return
+                return false
             }
             command.length > ProtocolCodec.MAX_COMMAND_LENGTH -> {
                 setInputError(DeviceMessages.EXEC_TOO_LONG)
-                return
+                return false
             }
         }
         if (!isOnline()) {
             setInputError(DeviceMessages.EXEC_NO_CONNECTION)
-            return
+            return false
         }
         val timeoutMs = current.timeoutMs
         requestCounter += 1
@@ -56,7 +57,7 @@ class ConsoleController(
         )
         if (!sendFrame(ExecFrame(id = requestId, payload = payload))) {
             setInputError(DeviceMessages.EXEC_SEND_FAILED)
-            return
+            return false
         }
         pendingId = requestId
         _state.update { console ->
@@ -72,6 +73,7 @@ class ConsoleController(
             delay(timeoutMs.toLong() + EXEC_GUARD_GRACE_MS)
             if (pendingId == requestId) finishPending(error = DeviceMessages.EXEC_TIMEOUT)
         }
+        return true
     }
 
     fun isPending(requestId: String?): Boolean = requestId != null && requestId == pendingId

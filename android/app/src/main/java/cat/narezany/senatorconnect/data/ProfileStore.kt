@@ -28,6 +28,7 @@ class ProfileStore(
         explicitNulls = false
     }
 
+    @Synchronized
     fun loadAll(): List<Profile> {
         if (!file.exists()) return emptyList()
         return try {
@@ -41,11 +42,13 @@ class ProfileStore(
 
     fun get(slot: String): Profile? = loadAll().firstOrNull { it.slot == slot }
 
+    @Synchronized
     fun upsert(profile: Profile) {
         val updated = loadAll().filterNot { it.slot == profile.slot } + profile
         saveAll(updated)
     }
 
+    @Synchronized
     fun delete(slot: String) {
         val remaining = loadAll().filterNot { it.slot == slot }
         if (remaining.isEmpty()) {
