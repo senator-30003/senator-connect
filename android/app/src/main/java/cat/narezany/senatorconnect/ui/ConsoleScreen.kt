@@ -224,7 +224,7 @@ private fun ConsoleOutput(
 private fun ConsoleEntryView(entry: ConsoleEntry) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "$ ${entry.command}",
+            text = "\$ ${entry.command}",
             fontFamily = FontFamily.Monospace,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,

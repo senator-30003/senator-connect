@@ -360,7 +360,11 @@ class DeviceViewModel(
                 profile = paired
                 _state.update { it.copy(profile = paired, pairing = PairingUiState.Idle) }
                 consoleController.reset(keepTimeout = true)
-                if (foreground) startConnectionLoop()
+                if (foreground) {
+                    startConnectionLoop()
+                } else {
+                    _state.update { it.copy(connection = ConnectionState.Offline(DeviceMessages.PAUSED)) }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
