@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Senator Connect</string>
+
+    <string name="section_server">Сервер</string>
+    <string name="section_laptop">Ноутбук</string>
+
+    <string name="status_online">онлайн</string>
+    <string name="status_offline">офлайн</string>
+    <string name="status_connecting">подключение…</string>
+    <string name="status_not_paired">не привязано</string>
+    <string name="status_backoff">ожидание %1$d с</string>
+
+    <string name="not_paired_hint">Устройство ещё не привязано. Введите адрес агента и одноразовый код с Linux-машины.</string>
+    <string name="action_pair">Привязать</string>
+    <string name="action_unpair">Отвязать</string>
+    <string name="action_edit_address">Адрес</string>
+    <string name="action_console">Консоль</string>
+    <string name="action_reboot">Перезагрузка</string>
+    <string name="action_shutdown">Выключение</string>
+    <string name="action_sleep">Сон</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_send">Выполнить</string>
+
+    <string name="metrics_cpu">CPU</string>
+    <string name="metrics_ram">Память</string>
+    <string name="metrics_disk">Диск</string>
+    <string name="metrics_network">Сеть</string>
+    <string name="metrics_uptime">Аптайм</string>
+    <string name="metrics_temp">Температура</string>
+    <string name="metrics_gpu">GPU</string>
+    <string name="metrics_waiting">Ожидание метрик…</string>
+    <string name="metrics_updated">Обновлено %1$s</string>
+
+    <string name="confirm_reboot_title">Перезагрузить сервер?</string>
+    <string name="confirm_shutdown_title">Выключить сервер?</string>
+    <string name="confirm_sleep_title">Перевести сервер в сон?</string>
+    <string name="confirm_reboot_laptop">Перезагрузить ноутбук?</string>
+    <string name="confirm_shutdown_laptop">Выключить ноутбук?</string>
+    <string name="confirm_sleep_laptop">Перевести ноутбук в сон?</string>
+    <string name="confirm_power_text">Команда выполнится сразу после подтверждения. Устройство может отключиться.</string>
+    <string name="confirm_unpair_title">Отвязать устройство?</string>
+    <string name="confirm_unpair_text">Профиль будет удалён с телефона. Для подключения снова понадобится одноразовый код.</string>
+    <string name="power_accepted">Команда принята агентом</string>
+    <string name="power_in_progress">Отправка команды…</string>
+    <string name="power_connection_lost">Соединение прервано, команда не подтверждена</string>
+    <string name="power_timeout">Агент не ответил на команду</string>
+
+    <string name="pair_title">Привязка устройства</string>
+    <string name="pair_host">Адрес (host)</string>
+    <string name="pair_port">Порт</string>
+    <string name="pair_code">Код привязки</string>
+    <string name="pair_invalid_host">Укажите адрес агента</string>
+    <string name="pair_invalid_port">Порт должен быть от 1 до 65535</string>
+    <string name="pair_invalid_code">Код должен состоять из 12 символов (A–Z, 0–9)</string>
+    <string name="pair_progress">Привязка…</string>
+    <string name="pair_error_network">Нет связи с агентом</string>
+    <string name="pair_error_code">Неверный код</string>
+    <string name="pair_error_expired">Код истёк</string>
+    <string name="pair_error_attempts">Слишком много попыток, запросите новый код</string>
+    <string name="pair_error_signature">Сервер отклонил подпись</string>
+    <string name="pair_error_proof">Сервер не подтвердил код</string>
+    <string name="pair_error_server">Сервер не прошёл проверку</string>
+
+    <string name="edit_address_title">Адрес агента</string>
+
+    <string name="console_title">Консоль · %1$s</string>
+    <string name="console_input">Команда</string>
+    <string name="console_empty">Вывод появится здесь</string>
+    <string name="console_timeout">Таймаут</string>
+    <string name="console_timeout_value">%1$d с</string>
+    <string name="console_history">История</string>
+    <string name="console_running">Выполняется…</string>
+    <string name="console_exit">exit %1$d</string>
+    <string name="console_truncated">вывод обрезан</string>
+    <string name="console_timed_out">таймаут процесса</string>
+    <string name="console_no_connection">Нет подключения к устройству</string>
+    <string name="console_connection_lost">Соединение прервано во время выполнения</string>
+    <string name="console_back">Назад</string>
+</resources>
