@@ -51,7 +51,8 @@ object ProtocolCodec {
             throw ProtocolException("bad_request", "invalid json")
         }
         val obj = root as? JsonObject ?: throw ProtocolException("bad_request", "envelope must be object")
-        val version = (obj["v"] as? JsonPrimitive)?.intOrNull
+        val versionPrimitive = obj["v"] as? JsonPrimitive
+        val version = if (versionPrimitive != null && !versionPrimitive.isString) versionPrimitive.intOrNull else null
         if (version != VERSION) throw ProtocolException("bad_request", "unsupported protocol version")
         val type = (obj["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: throw ProtocolException("bad_request", "missing type")
