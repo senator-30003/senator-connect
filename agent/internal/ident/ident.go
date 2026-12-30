@@ -1,21 +1,17 @@
-// Package ident управляет постоянным Ed25519-ключом агента и self-signed
-// X.509-сертификатом для TLS.
+// Package ident управляет постоянным Ed25519-ключом агента (идентичность для
+// auth/pairing) и отдельной ECDSA P-256 парой для self-signed TLS-сертификата.
 package ident
 
 import (
-	"bytes"
+	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
-	"crypto/x509/pkix"
 	"encoding/hex"
-	"encoding/pem"
 	"errors"
 	"fmt"
-	"math/big"
-	"net"
 	"os"
 	"path/filepath"
 	"time"
@@ -24,14 +20,18 @@ import (
 )
 
 const (
-	keyFileName  = "agent.key"
-	certFileName = "agent.crt"
-	certLifetime = 10 * 365 * 24 * time.Hour
+	keyFileName    = "agent.key"
+	tlsKeyFileName = "tls.key"
+	certFileName   = "agent.crt"
+	certLifetime   = 10 * 365 * 24 * time.Hour
 )
 
 type Identity struct {
-	Private    ed25519.PrivateKey
-	Public     ed25519.PublicKey
+	// Private и Public — Ed25519-идентичность для auth/pairing.
+	Private ed25519.PrivateKey
+	Public  ed25519.PublicKey
+	// TLSKey — ECDSA P-256 ключ для TLS-сертификата.
+	TLSKey     *ecdsa.PrivateKey
 	Cert       *x509.Certificate
 	CertDER    []byte
 	CertSHA256 string
@@ -43,12 +43,13 @@ func (id *Identity) PublicKeyHex() string { return hex.EncodeToString(id.Public)
 func (id *Identity) TLSCertificate() tls.Certificate {
 	return tls.Certificate{
 		Certificate: [][]byte{id.CertDER},
-		PrivateKey:  id.Private,
+		PrivateKey:  id.TLSKey,
 	}
 }
 
-// LoadOrCreate загружает ключ и сертификат или создаёт недостающие.
-// Существующий ключ никогда не перезаписывается.
+// LoadOrCreate загружает ключи и сертификат или создаёт недостающие.
+// Ed25519-ключ agent.key никогда не перезаписывается и не зависит от TLS-пары.
+// Старый Ed25519-сертификат agent.crt заменяется на ECDSA P-256.
 func LoadOrCreate(stateDir string) (*Identity, error) {
 	if err := os.MkdirAll(stateDir, 0o700); err != nil {
 		return nil, fmt.Errorf("create state dir: %w", err)
@@ -57,21 +58,26 @@ func LoadOrCreate(stateDir string) (*Identity, error) {
 	if err != nil {
 		return nil, err
 	}
+	tlsKey, err := loadOrCreateTLSKey(filepath.Join(stateDir, tlsKeyFileName))
+	if err != nil {
+		return nil, err
+	}
 	certPath := filepath.Join(stateDir, certFileName)
-	certPEM, cert, err := loadCert(certPath, private)
+	certPEM, cert, err := loadCert(certPath, tlsKey)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) && !errors.Is(err, errCertMismatch) {
 			return nil, err
 		}
-		certPEM, cert, err = createAndWriteCert(certPath, private)
+		certPEM, cert, err = createAndWriteCert(certPath, tlsKey)
 		if err != nil {
 			return nil, err
 		}
 	}
-	return buildIdentity(private, cert, certPEM)
+	return buildIdentity(private, tlsKey, cert, certPEM)
 }
 
-// Load требует уже созданные init ключ и сертификат.
+// Load требует уже созданные init идентичность, TLS-ключ и сертификат.
+// Старый Ed25519-сертификат не принимается: нужен init для миграции.
 func Load(stateDir string) (*Identity, error) {
 	keyData, err := os.ReadFile(filepath.Join(stateDir, keyFileName))
 	if err != nil {
@@ -81,19 +87,29 @@ func Load(stateDir string) (*Identity, error) {
 	if err != nil {
 		return nil, err
 	}
+	tlsKey, err := loadTLSKey(filepath.Join(stateDir, tlsKeyFileName))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("%w: run init to create an ECDSA P-256 TLS key", err)
+		}
+		return nil, err
+	}
 	certPath := filepath.Join(stateDir, certFileName)
 	certPEM, err := os.ReadFile(certPath)
 	if err != nil {
 		return nil, fmt.Errorf("read agent cert: %w", err)
 	}
-	cert, err := parseCert(certPEM, private)
+	cert, err := parseCert(certPEM, tlsKey)
 	if err != nil {
+		if errors.Is(err, errCertMismatch) {
+			return nil, fmt.Errorf("%w: run init to regenerate an ECDSA P-256 certificate", err)
+		}
 		return nil, err
 	}
-	return buildIdentity(private, cert, certPEM)
+	return buildIdentity(private, tlsKey, cert, certPEM)
 }
 
-var errCertMismatch = errors.New("certificate does not match agent key")
+var errCertMismatch = errors.New("certificate does not match ECDSA P-256 TLS key")
 
 func loadOrCreateKey(path string) (ed25519.PrivateKey, error) {
 	data, err := os.ReadFile(path)
@@ -120,121 +136,15 @@ func keyFromSeed(seed []byte) (ed25519.PrivateKey, error) {
 	return ed25519.NewKeyFromSeed(seed), nil
 }
 
-func loadCert(path string, private ed25519.PrivateKey) ([]byte, *x509.Certificate, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil, os.ErrNotExist
-		}
-		return nil, nil, fmt.Errorf("read agent cert: %w", err)
-	}
-	cert, err := parseCert(data, private)
-	if err != nil {
-		return nil, nil, err
-	}
-	return data, cert, nil
-}
-
-func parseCert(data []byte, private ed25519.PrivateKey) (*x509.Certificate, error) {
-	block, _ := pem.Decode(data)
-	if block == nil || block.Type != "CERTIFICATE" {
-		return nil, errors.New("parse agent cert: invalid PEM")
-	}
-	cert, err := x509.ParseCertificate(block.Bytes)
-	if err != nil {
-		return nil, fmt.Errorf("parse agent cert: %w", err)
-	}
-	pub, ok := cert.PublicKey.(ed25519.PublicKey)
-	if !ok || !bytes.Equal(pub, private.Public().(ed25519.PublicKey)) {
-		return nil, errCertMismatch
-	}
-	return cert, nil
-}
-
-func createAndWriteCert(path string, private ed25519.PrivateKey) ([]byte, *x509.Certificate, error) {
-	der, err := createCertDER(private)
-	if err != nil {
-		return nil, nil, err
-	}
-	cert, err := x509.ParseCertificate(der)
-	if err != nil {
-		return nil, nil, fmt.Errorf("parse created cert: %w", err)
-	}
-	pemData := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	if err := fsutil.WriteFileAtomic(path, pemData, 0o600); err != nil {
-		return nil, nil, fmt.Errorf("write agent cert: %w", err)
-	}
-	return pemData, cert, nil
-}
-
-func createCertDER(private ed25519.PrivateKey) ([]byte, error) {
-	serialLimit := new(big.Int).Lsh(big.NewInt(1), 128)
-	serial, err := rand.Int(rand.Reader, serialLimit)
-	if err != nil {
-		return nil, fmt.Errorf("generate serial: %w", err)
-	}
-	hostname, err := os.Hostname()
-	if err != nil || hostname == "" {
-		hostname = "localhost"
-	}
-	template := &x509.Certificate{
-		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "senator-connect"},
-		NotBefore:             time.Now().Add(-time.Hour),
-		NotAfter:              time.Now().Add(certLifetime),
-		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
-		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		BasicConstraintsValid: true,
-		IsCA:                  true,
-		MaxPathLen:            0,
-		MaxPathLenZero:        true,
-		DNSNames:              []string{hostname, "localhost"},
-		IPAddresses:           localIPs(),
-	}
-	der, err := x509.CreateCertificate(rand.Reader, template, template,
-		private.Public(), private)
-	if err != nil {
-		return nil, fmt.Errorf("create certificate: %w", err)
-	}
-	return der, nil
-}
-
-func localIPs() []net.IP {
-	ips := []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")}
-	addrs, err := net.InterfaceAddrs()
-	if err != nil {
-		return ips[:2]
-	}
-	seen := map[string]bool{}
-	for _, ip := range ips {
-		seen[ip.String()] = true
-	}
-	for _, addr := range addrs {
-		ipNet, ok := addr.(*net.IPNet)
-		if !ok || ipNet.IP == nil {
-			continue
-		}
-		ip := ipNet.IP
-		if ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() {
-			continue
-		}
-		if seen[ip.String()] {
-			continue
-		}
-		seen[ip.String()] = true
-		ips = append(ips, ip)
-	}
-	return ips
-}
-
-func buildIdentity(private ed25519.PrivateKey, cert *x509.Certificate, certPEM []byte) (*Identity, error) {
-	if cert == nil {
-		return nil, errors.New("nil certificate")
+func buildIdentity(private ed25519.PrivateKey, tlsKey *ecdsa.PrivateKey, cert *x509.Certificate, certPEM []byte) (*Identity, error) {
+	if cert == nil || tlsKey == nil {
+		return nil, errors.New("nil certificate or TLS key")
 	}
 	sum := sha256.Sum256(cert.Raw)
 	return &Identity{
 		Private:    private,
 		Public:     private.Public().(ed25519.PublicKey),
+		TLSKey:     tlsKey,
 		Cert:       cert,
 		CertDER:    cert.Raw,
 		CertSHA256: hex.EncodeToString(sum[:]),

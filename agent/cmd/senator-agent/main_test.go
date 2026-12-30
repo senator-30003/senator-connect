@@ -91,7 +91,7 @@ func TestInitIsIdempotent(t *testing.T) {
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("config perm = %v err=%v", info.Mode().Perm(), err)
 	}
-	for _, name := range []string{"agent.key", "agent.crt"} {
+	for _, name := range []string{"agent.key", "tls.key", "agent.crt"} {
 		info, err := os.Stat(filepath.Join(stateDir, name))
 		if err != nil {
 			t.Fatalf("stat %s: %v", name, err)
@@ -100,6 +100,14 @@ func TestInitIsIdempotent(t *testing.T) {
 			t.Fatalf("%s perm = %o, want 0600", name, info.Mode().Perm())
 		}
 	}
+	tlsKeyBefore, err := os.ReadFile(filepath.Join(stateDir, "tls.key"))
+	if err != nil {
+		t.Fatalf("read tls.key: %v", err)
+	}
+	certBefore, err := os.ReadFile(filepath.Join(stateDir, "agent.crt"))
+	if err != nil {
+		t.Fatalf("read agent.crt: %v", err)
+	}
 	out.Reset()
 	if code := run([]string{"init"}, &out, &errOut); code != 0 {
 		t.Fatalf("second init exit=%d stderr=%s", code, errOut.String())
@@ -107,6 +115,14 @@ func TestInitIsIdempotent(t *testing.T) {
 	again, err := os.ReadFile(configPath)
 	if err != nil || !bytes.Equal(original, again) {
 		t.Fatal("init overwrote existing config")
+	}
+	againTLSKey, err := os.ReadFile(filepath.Join(stateDir, "tls.key"))
+	if err != nil || !bytes.Equal(tlsKeyBefore, againTLSKey) {
+		t.Fatal("second init changed tls.key")
+	}
+	againCert, err := os.ReadFile(filepath.Join(stateDir, "agent.crt"))
+	if err != nil || !bytes.Equal(certBefore, againCert) {
+		t.Fatal("second init changed agent.crt")
 	}
 	if !strings.Contains(out.String(), "уже существует") {
 		t.Fatalf("second init output = %q", out.String())

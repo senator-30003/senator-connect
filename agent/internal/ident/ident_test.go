@@ -1,10 +1,10 @@
 package ident_test
 
 import (
-	"crypto/sha256"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/x509"
 	"encoding/hex"
-	"net"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,12 +22,14 @@ func TestCreateAndReload(t *testing.T) {
 	if len(first.Private) != 64 || len(first.Public) != 32 {
 		t.Fatalf("unexpected key sizes: %d %d", len(first.Private), len(first.Public))
 	}
-	keyInfo, err := os.Stat(filepath.Join(dir, "agent.key"))
-	if err != nil {
-		t.Fatalf("stat key: %v", err)
-	}
-	if keyInfo.Mode().Perm() != 0o600 {
-		t.Fatalf("agent.key perm = %o, want 0600", keyInfo.Mode().Perm())
+	for _, name := range []string{"agent.key", "tls.key", "agent.crt"} {
+		info, err := os.Stat(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatalf("stat %s: %v", name, err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Fatalf("%s perm = %o, want 0600", name, info.Mode().Perm())
+		}
 	}
 	keyBytes, _ := os.ReadFile(filepath.Join(dir, "agent.key"))
 	if len(keyBytes) != 32 {
@@ -36,6 +38,8 @@ func TestCreateAndReload(t *testing.T) {
 	if first.CertSHA256 != hex.EncodeToString(sha256Sum(first.CertDER)) {
 		t.Fatal("cert sha mismatch")
 	}
+	tlsKeyBefore, _ := os.ReadFile(filepath.Join(dir, "tls.key"))
+	certBefore, _ := os.ReadFile(filepath.Join(dir, "agent.crt"))
 
 	second, err := ident.LoadOrCreate(dir)
 	if err != nil {
@@ -44,12 +48,19 @@ func TestCreateAndReload(t *testing.T) {
 	if second.PublicKeyHex() != first.PublicKeyHex() || second.CertSHA256 != first.CertSHA256 {
 		t.Fatal("repeated LoadOrCreate changed identity")
 	}
+	assertFileUnchanged(t, filepath.Join(dir, "agent.key"), keyBytes)
+	assertFileUnchanged(t, filepath.Join(dir, "tls.key"), tlsKeyBefore)
+	assertFileUnchanged(t, filepath.Join(dir, "agent.crt"), certBefore)
+
 	loaded, err := ident.Load(dir)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	if loaded.PublicKeyHex() != first.PublicKeyHex() || loaded.CertSHA256 != first.CertSHA256 {
 		t.Fatal("Load returned different identity")
+	}
+	if loaded.TLSKey == nil || loaded.TLSKey.Curve != elliptic.P256() {
+		t.Fatal("loaded TLS key is not ECDSA P-256")
 	}
 }
 
@@ -63,30 +74,24 @@ func TestCertificateProperties(t *testing.T) {
 	if err := cert.CheckSignatureFrom(cert); err != nil {
 		t.Fatalf("certificate is not validly self-signed: %v", err)
 	}
-	if !cert.IsCA {
-		// Self-signed leaf without IsCA is допустим для pinning; фиксируем факт.
-		t.Log("certificate is a self-signed leaf (pinning expected)")
+	if cert.KeyUsage&x509.KeyUsageDigitalSignature == 0 {
+		t.Fatalf("KeyUsage %v missing DigitalSignature", cert.KeyUsage)
+	}
+	if len(cert.ExtKeyUsage) != 1 || cert.ExtKeyUsage[0] != x509.ExtKeyUsageServerAuth {
+		t.Fatalf("ExtKeyUsage = %v, want ServerAuth", cert.ExtKeyUsage)
+	}
+	pub, ok := cert.PublicKey.(*ecdsa.PublicKey)
+	if !ok || pub.Curve != elliptic.P256() || !pub.Equal(&id.TLSKey.PublicKey) {
+		t.Fatalf("certificate public key is not ECDSA P-256 matching TLS key")
 	}
 	hostname, err := os.Hostname()
 	if err != nil {
 		t.Fatalf("hostname: %v", err)
 	}
-	foundHost := false
-	for _, name := range cert.DNSNames {
-		if name == hostname {
-			foundHost = true
-		}
-	}
-	if !foundHost {
+	if !containsString(cert.DNSNames, hostname) {
 		t.Fatalf("SAN DNSNames %v missing hostname %q", cert.DNSNames, hostname)
 	}
-	foundLoopback := false
-	for _, ip := range cert.IPAddresses {
-		if ip.Equal(net.ParseIP("127.0.0.1")) {
-			foundLoopback = true
-		}
-	}
-	if !foundLoopback {
+	if !hasIP(cert.IPAddresses, "127.0.0.1") {
 		t.Fatalf("SAN IPAddresses %v missing 127.0.0.1", cert.IPAddresses)
 	}
 	lifetime := cert.NotAfter.Sub(cert.NotBefore)
@@ -94,37 +99,12 @@ func TestCertificateProperties(t *testing.T) {
 		t.Fatalf("unexpected certificate lifetime: %v", lifetime)
 	}
 	tlsCert := id.TLSCertificate()
-	if len(tlsCert.Certificate) != 1 || tlsCert.PrivateKey == nil {
-		t.Fatal("bad TLS certificate")
+	if len(tlsCert.Certificate) != 1 || len(tlsCert.Certificate[0]) != len(id.CertDER) {
+		t.Fatal("bad TLS certificate chain")
 	}
-}
-
-func TestCertRegeneratedOnMismatch(t *testing.T) {
-	dir := t.TempDir()
-	id, err := ident.LoadOrCreate(dir)
-	if err != nil {
-		t.Fatalf("LoadOrCreate: %v", err)
-	}
-	// Подменяем ключ: старый сертификат больше не подходит и должен пересоздаться.
-	newSeed := make([]byte, 32)
-	for i := range newSeed {
-		newSeed[i] = byte(i + 1)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "agent.key"), newSeed, 0o600); err != nil {
-		t.Fatalf("write key: %v", err)
-	}
-	reloaded, err := ident.LoadOrCreate(dir)
-	if err != nil {
-		t.Fatalf("LoadOrCreate with new key: %v", err)
-	}
-	if reloaded.PublicKeyHex() == id.PublicKeyHex() {
-		t.Fatal("key was not replaced")
-	}
-	if err := reloaded.Cert.CheckSignatureFrom(reloaded.Cert); err != nil {
-		t.Fatalf("regenerated cert invalid: %v", err)
-	}
-	if _, err := x509.ParseCertificate(reloaded.CertDER); err != nil {
-		t.Fatalf("parse regenerated cert: %v", err)
+	tlsKey, ok := tlsCert.PrivateKey.(*ecdsa.PrivateKey)
+	if !ok || tlsKey.Curve != elliptic.P256() || !tlsKey.Equal(id.TLSKey) {
+		t.Fatal("TLS certificate private key is not the identity ECDSA P-256 key")
 	}
 }
 
@@ -134,7 +114,3 @@ func TestLoadRequiresInit(t *testing.T) {
 	}
 }
 
-func sha256Sum(data []byte) []byte {
-	sum := sha256.Sum256(data)
-	return sum[:]
-}
