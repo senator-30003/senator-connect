@@ -1,0 +1,3 @@
+# Установить как /etc/sudoers.d/senator-connect (root:root, 0440),
+# проверить: visudo -c -f /etc/sudoers.d/senator-connect
+senator ALL=(root) NOPASSWD: /usr/local/libexec/senator-connect-power reboot, /usr/local/libexec/senator-connect-power shutdown, /usr/local/libexec/senator-connect-power sleep

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Root-хелпер Senator Connect: ровно один аргумент reboot|shutdown|sleep.
+set -eu
+
+if [ "$#" -ne 1 ]; then
+    echo "usage: $0 reboot|shutdown|sleep" >&2
+    exit 2
+fi
+
+case "$1" in
+    reboot)
+        exec /sbin/reboot
+        ;;
+    shutdown)
+        exec /sbin/shutdown -h now
+        ;;
+    sleep)
+        exec /usr/bin/systemctl suspend
+        ;;
+    *)
+        echo "unknown action" >&2
+        exit 2
+        ;;
+esac
