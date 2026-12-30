@@ -94,6 +94,8 @@ jobs:
       - name: Set up Android SDK
         if: steps.check.outputs.exists == 'true'
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android platform 35 and build-tools 35.0.0
         if: steps.check.outputs.exists == 'true'
