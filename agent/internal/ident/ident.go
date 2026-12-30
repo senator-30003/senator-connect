@@ -182,9 +182,12 @@ func createCertDER(private ed25519.PrivateKey) ([]byte, error) {
 		Subject:               pkix.Name{CommonName: "senator-connect"},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(certLifetime),
-		KeyUsage:              x509.KeyUsageDigitalSignature,
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
 		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 		BasicConstraintsValid: true,
+		IsCA:                  true,
+		MaxPathLen:            0,
+		MaxPathLenZero:        true,
 		DNSNames:              []string{hostname, "localhost"},
 		IPAddresses:           localIPs(),
 	}

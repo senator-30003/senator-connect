@@ -9,6 +9,8 @@ import (
 
 var cpuThermalTypes = []string{"x86_pkg_temp", "coretemp", "k10temp", "acpitz"}
 
+const unknownThermalScore = 99
+
 type tempCandidate struct {
 	temp  float64
 	score int
@@ -31,20 +33,26 @@ func readThermalZones(sysRoot string) []tempCandidate {
 		if err != nil {
 			continue
 		}
-		score := 1
+		score := unknownThermalScore
 		zoneType, err := os.ReadFile(filepath.Join(zone, "type"))
 		if err == nil {
-			lower := strings.ToLower(strings.TrimSpace(string(zoneType)))
-			for _, preferred := range cpuThermalTypes {
-				if lower == preferred || strings.Contains(lower, preferred) {
-					score = 0
-					break
-				}
-			}
+			score = thermalTypeScore(string(zoneType))
 		}
 		candidates = append(candidates, tempCandidate{temp: temp, score: score})
 	}
 	return candidates
+}
+
+// thermalTypeScore возвращает позицию типа в списке приоритетов: чем меньше,
+// тем предпочтительнее датчик; неизвестные типы идут последними.
+func thermalTypeScore(zoneType string) int {
+	lower := strings.ToLower(strings.TrimSpace(zoneType))
+	for rank, preferred := range cpuThermalTypes {
+		if lower == preferred || strings.Contains(lower, preferred) {
+			return rank
+		}
+	}
+	return unknownThermalScore
 }
 
 func pickCPUTemp(candidates []tempCandidate) *float64 {

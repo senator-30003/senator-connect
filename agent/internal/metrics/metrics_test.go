@@ -1,6 +1,7 @@
 package metrics
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -44,6 +45,13 @@ func buildRoot(t *testing.T) string {
 
 func approx(a, b float64) bool { return math.Abs(a-b) < 0.0001 }
 
+func formatTemp(value *float64) string {
+	if value == nil {
+		return "nil"
+	}
+	return fmt.Sprintf("%.2f", *value)
+}
+
 func TestCollectFixturesAndDeltas(t *testing.T) {
 	root := buildRoot(t)
 	now := time.Unix(1767000000, 0)
@@ -80,7 +88,7 @@ func TestCollectFixturesAndDeltas(t *testing.T) {
 		t.Fatalf("first net rates should be zero: %+v", first.Network)
 	}
 	if first.TempCPUC == nil || !approx(*first.TempCPUC, 41) {
-		t.Fatalf("expected priority x86_pkg_temp 41, got %v", first.TempCPUC)
+		t.Fatalf("expected priority x86_pkg_temp 41, got %s", formatTemp(first.TempCPUC))
 	}
 	if first.GPU != nil {
 		t.Fatalf("unexpected gpu: %+v", first.GPU)
@@ -128,7 +136,7 @@ func TestMemoryFallbackWithoutMemAvailable(t *testing.T) {
 func TestThermalHwmonFallbackAndRange(t *testing.T) {
 	root := t.TempDir()
 	if temp := ReadCPUTemp(root); temp != nil {
-		t.Fatalf("expected nil without sensors, got %v", *temp)
+		t.Fatalf("expected nil without sensors, got %s", formatTemp(temp))
 	}
 	writeFixture(t, root, "class/thermal/thermal_zone0/type", "acpitz\n")
 	writeFixture(t, root, "class/thermal/thermal_zone0/temp", "999000\n") // вне диапазона
@@ -136,7 +144,7 @@ func TestThermalHwmonFallbackAndRange(t *testing.T) {
 	writeFixture(t, root, "class/hwmon/hwmon0/temp2_input", "52500\n")
 	temp := ReadCPUTemp(root)
 	if temp == nil || !approx(*temp, 55) {
-		t.Fatalf("hwmon fallback = %v, want 55", temp)
+		t.Fatalf("hwmon fallback = %s, want 55", formatTemp(temp))
 	}
 }
 
@@ -148,7 +156,7 @@ func TestThermalPriorityIgnoresHotterOther(t *testing.T) {
 	writeFixture(t, root, "class/thermal/thermal_zone1/temp", "48000\n")
 	temp := ReadCPUTemp(root)
 	if temp == nil || !approx(*temp, 48) {
-		t.Fatalf("priority temp = %v, want 48", temp)
+		t.Fatalf("priority temp = %s, want 48", formatTemp(temp))
 	}
 }
 
