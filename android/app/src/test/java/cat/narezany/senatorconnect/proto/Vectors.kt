@@ -7,13 +7,17 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Общие тест-векторы протокола из protocol/testdata/vectors.json (подключены как test resources). */
-private val vectorsRoot: JsonObject by lazy {
-    val stream = requireNotNull(Vectors::class.java.classLoader?.getResourceAsStream("vectors.json")) {
-        "vectors.json not found in test resources"
+private object VectorsResource {
+    val root: JsonObject by lazy {
+        val stream = requireNotNull(javaClass.classLoader?.getResourceAsStream("vectors.json")) {
+            "vectors.json not found in test resources"
+        }
+        val text = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        Json.parseToJsonElement(text).jsonObject
     }
-    val text = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-    Json.parseToJsonElement(text).jsonObject
 }
+
+private val vectorsRoot: JsonObject get() = VectorsResource.root
 
 fun vectorSection(name: String): JsonObject = vectorsRoot.getValue(name).jsonObject
 
