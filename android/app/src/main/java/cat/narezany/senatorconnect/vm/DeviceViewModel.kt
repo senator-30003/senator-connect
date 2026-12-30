@@ -21,6 +21,7 @@ import cat.narezany.senatorconnect.proto.PowerPayload
 import cat.narezany.senatorconnect.proto.ProtocolCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -184,7 +185,7 @@ class DeviceViewModel(
     ): SessionEnd {
         var authenticated = false
         var metricsJob: Job? = null
-        return try {
+        try {
             while (true) {
                 when (val event = events.receive()) {
                     is SessionEvent.Ready -> {
