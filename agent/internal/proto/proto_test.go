@@ -74,6 +74,34 @@ func TestEncodeFrame(t *testing.T) {
 	}
 }
 
+func TestEncodeFrameWithLimit(t *testing.T) {
+	payload := proto.ExecResult{RequestID: "big", Stdout: strings.Repeat("x", proto.MaxFrameSize)}
+	if _, err := proto.EncodeFrame(proto.TypeExecResult, "e-1", payload); !errors.Is(err, proto.ErrFrameTooLarge) {
+		t.Fatalf("EncodeFrame must keep 64 KiB limit, got %v", err)
+	}
+	raw, err := proto.EncodeFrameWithLimit(proto.TypeExecResult, "e-1", payload, 256*1024)
+	if err != nil {
+		t.Fatalf("EncodeFrameWithLimit: %v", err)
+	}
+	if len(raw) <= proto.MaxFrameSize {
+		t.Fatalf("expected frame larger than 64 KiB, got %d", len(raw))
+	}
+	if _, err := proto.EncodeFrameWithLimit(proto.TypeExecResult, "e-1", payload, 1024); !errors.Is(err, proto.ErrFrameTooLarge) {
+		t.Fatalf("explicit limit not enforced: %v", err)
+	}
+	var frame proto.Frame
+	if err := json.Unmarshal(raw, &frame); err != nil {
+		t.Fatalf("unmarshal large frame: %v", err)
+	}
+	var result proto.ExecResult
+	if err := json.Unmarshal(frame.Payload, &result); err != nil {
+		t.Fatalf("unmarshal payload: %v", err)
+	}
+	if result.RequestID != "big" || result.Stdout != payload.Stdout {
+		t.Fatal("large frame payload mismatch")
+	}
+}
+
 func TestValidationHelpers(t *testing.T) {
 	pub := strings.Repeat("ab", 32)
 	if !proto.ValidPub(pub) {

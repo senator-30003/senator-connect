@@ -75,6 +75,8 @@ func Run(ctx context.Context, r Request) (Result, error) {
 	cmd := osexec.Command("sh", "-c", request.Command)
 	cmd.Dir = request.Dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// Не даём потомку, ушедшему из группы процессов, держать pipes вечно.
+	cmd.WaitDelay = killGrace
 
 	budget := &outputBudget{remaining: request.MaxOutputBytes}
 	stdout := &limitedBuffer{budget: budget}

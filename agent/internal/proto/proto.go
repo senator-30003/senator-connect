@@ -240,8 +240,14 @@ func DecodePayload(f Frame, dst any) error {
 	return nil
 }
 
-// EncodeFrame собирает кадр и проверяет лимит размера.
+// EncodeFrame собирает кадр и проверяет лимит входящего кадра (64 КБ).
 func EncodeFrame(frameType, id string, payload any) ([]byte, error) {
+	return EncodeFrameWithLimit(frameType, id, payload, MaxFrameSize)
+}
+
+// EncodeFrameWithLimit собирает кадр с явным лимитом размера. Сервер
+// использует больший лимит для исходящих кадров (exec_result до 256 КБ вывода).
+func EncodeFrameWithLimit(frameType, id string, payload any, maxSize int) ([]byte, error) {
 	raw, err := encodePayload(payload)
 	if err != nil {
 		return nil, err
@@ -250,7 +256,7 @@ func EncodeFrame(frameType, id string, payload any) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshal frame: %w", err)
 	}
-	if len(data) > MaxFrameSize {
+	if maxSize > 0 && len(data) > maxSize {
 		return nil, ErrFrameTooLarge
 	}
 	return data, nil
