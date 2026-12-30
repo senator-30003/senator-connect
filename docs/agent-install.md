@@ -46,15 +46,23 @@ senator-connect-agent init
 
 Команда создаёт (не перезаписывая существующие):
 
-- `/home/senator/.local/state/senator-connect/agent.key` — Ed25519 seed, `0600`;
-- `/home/senator/.local/state/senator-connect/agent.crt` — self-signed X.509 на 10 лет;
+- `/home/senator/.local/state/senator-connect/agent.key` — Ed25519 seed (идентичность агента для auth/pairing по протоколу v1), `0600`;
+- `/home/senator/.local/state/senator-connect/tls.key` — ECDSA P-256 ключ для TLS (PKCS#8 PEM), `0600`;
+- `/home/senator/.local/state/senator-connect/agent.crt` — self-signed X.509 на ECDSA P-256 на 10 лет (`KeyUsageDigitalSignature`, `ExtKeyUsageServerAuth`, SAN с hostname и локальными IP), `0600`;
 - `/home/senator/.config/senator-connect/config.json` — пример конфига, `0600`.
 
 Проверьте конфиг: `listen` (`0.0.0.0:8787` по умолчанию), `mounts` (`["/"]`),
 `exec_enabled`, `allow_power` (`reboot`, `shutdown`, `sleep` — можно сузить),
-`exec_workdir`, `power_helper`. Ключ и сертификат не копируйте в git и не
+`exec_workdir`, `power_helper`. Ключи и сертификат не копируйте в git и не
 пересылайте: при потере state-каталога сертификат сменится и потребуется
 повторная привязка.
+
+Повторный запуск `init` идемпотентен: существующие `agent.key`, `tls.key` и
+подходящий к `tls.key` ECDSA-сертификат не перезаписываются. Если `agent.key` —
+старый Ed25519-ключ, а `agent.crt` — старый self-signed сертификат на Ed25519
+(такой TLS-сертификат не принимает Android/Conscrypt), `init` создаёт `tls.key`
+(ECDSA P-256) и перегенерирует `agent.crt` на ECDSA, не меняя Ed25519-ключ
+`agent.key`.
 
 ## 3. Root-хелпер питания и sudoers
 
@@ -145,8 +153,24 @@ sudo install -o root -g root -m 0755 новый-бинарник /usr/local/bin/
 sudo systemctl restart senator-connect-agent
 ```
 
-State-каталог (`agent.key`, `agent.crt`, `clients.json`) не трогайте — привязки
-сохранятся. Если меняли `config.json`, достаточно `restart`.
+State-каталог (`agent.key`, `tls.key`, `agent.crt`, `clients.json`) не трогайте —
+привязки сохранятся. Если меняли `config.json`, достаточно `restart`.
+
+Если агент раньше создавал TLS-сертификат на Ed25519 (в state-каталоге только
+`agent.key` и `agent.crt`, без `tls.key`), после установки нового бинарника
+выполните от `senator`:
+
+```sh
+senator-connect-agent init
+sudo systemctl restart senator-connect-agent
+```
+
+`init` сохранит Ed25519 `agent.key` (идентичность и привязки в `clients.json`
+не меняются), создаст `tls.key` (ECDSA P-256) и перегенерирует `agent.crt`.
+SHA-256 сертификата изменится, поэтому старый профиль в приложении не пройдёт
+pinning: удалите профиль в приложении, выполните `senator-connect-agent pair`
+и привяжитесь заново. Если же `tls.key` и `agent.crt` уже ECDSA P-256, `init`
+ничего не меняет и перепривязка не нужна.
 
 ## Особенности CachyOS (Arch-based)
 
