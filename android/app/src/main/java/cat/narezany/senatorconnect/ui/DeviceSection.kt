@@ -48,6 +48,7 @@ fun DeviceSection(
     onRequestPower: (String) -> Unit,
 ) {
     var pendingPower by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmUnpair by rememberSaveable { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -75,7 +76,7 @@ fun DeviceSection(
                             state = state,
                             profile = profile,
                             onEditAddress = onEditAddress,
-                            onUnpair = onUnpair,
+                            onUnpair = { confirmUnpair = true },
                             onOpenConsole = onOpenConsole,
                             onRetry = onRetry,
                             onPowerClick = { pendingPower = it },
@@ -96,6 +97,19 @@ fun DeviceSection(
                 onRequestPower(action)
             },
             onDismiss = { pendingPower = null },
+        )
+    }
+
+    if (confirmUnpair) {
+        ConfirmDialog(
+            title = stringResource(R.string.confirm_unpair_title),
+            text = stringResource(R.string.confirm_unpair_text),
+            confirmLabel = stringResource(R.string.action_unpair),
+            onConfirm = {
+                confirmUnpair = false
+                onUnpair()
+            },
+            onDismiss = { confirmUnpair = false },
         )
     }
 }
