@@ -158,7 +158,7 @@ class DeviceViewModel(
             }
 
             override fun onFrame(frame: Frame) {
-                events.trySend(SessionEvent.Frame(frame))
+                events.trySend(SessionEvent.Incoming(frame))
             }
 
             override fun onClosed(reason: String?, fatal: Boolean) {
@@ -167,39 +167,44 @@ class DeviceViewModel(
         }
         val transport = transportFactory.create(current, listener)
         activeTransport = transport
-        var authenticated = false
         return try {
             transport.connect()
-            coroutineScope {
-                var metricsJob: Job? = null
-                try {
-                    while (true) {
-                        when (val event = events.receive()) {
-                            is SessionEvent.Ready -> {
-                                authenticated = true
-                                _state.update {
-                                    it.copy(connection = ConnectionState.Online(actions = event.info.actions.toSet()))
-                                }
-                                metricsJob?.cancel()
-                                metricsJob = launch { pollMetrics(transport) }
-                            }
-                            is SessionEvent.Frame -> handleFrame(event.frame)
-                            is SessionEvent.Closed -> return@coroutineScope SessionEnd(
-                                fatal = event.fatal,
-                                reason = event.reason,
-                                wasAuthenticated = authenticated,
-                            )
-                        }
-                    }
-                } finally {
-                    metricsJob?.cancel()
-                }
-            }
+            coroutineScope { awaitSession(events, transport) }
         } finally {
             if (activeTransport === transport) activeTransport = null
             transport.close()
             failPendingPower(DeviceMessages.POWER_LOST)
             consoleController.onDisconnected()
+        }
+    }
+
+    private suspend fun CoroutineScope.awaitSession(
+        events: Channel<SessionEvent>,
+        transport: SessionTransport,
+    ): SessionEnd {
+        var authenticated = false
+        var metricsJob: Job? = null
+        return try {
+            while (true) {
+                when (val event = events.receive()) {
+                    is SessionEvent.Ready -> {
+                        authenticated = true
+                        _state.update {
+                            it.copy(connection = ConnectionState.Online(actions = event.info.actions.toSet()))
+                        }
+                        metricsJob?.cancel()
+                        metricsJob = launch { pollMetrics(transport) }
+                    }
+                    is SessionEvent.Incoming -> handleFrame(event.frame)
+                    is SessionEvent.Closed -> return SessionEnd(
+                        fatal = event.fatal,
+                        reason = event.reason,
+                        wasAuthenticated = authenticated,
+                    )
+                }
+            }
+        } finally {
+            metricsJob?.cancel()
         }
     }
 
@@ -439,7 +444,7 @@ class DeviceViewModel(
     private sealed interface SessionEvent {
         data class Ready(val info: AgentInfo) : SessionEvent
 
-        data class Frame(val frame: Frame) : SessionEvent
+        data class Incoming(val frame: Frame) : SessionEvent
 
         data class Closed(val reason: String?, val fatal: Boolean) : SessionEvent
     }

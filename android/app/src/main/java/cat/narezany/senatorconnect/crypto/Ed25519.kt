@@ -3,9 +3,9 @@ package cat.narezany.senatorconnect.crypto
 import cat.narezany.senatorconnect.proto.Hex
 import net.i2p.crypto.eddsa.EdDSAEngine
 import net.i2p.crypto.eddsa.EdDSAPrivateKey
-import net.i2p.crypto.eddsa.EdDSAPrivateKeySpec
-import net.i2p.crypto.eddsa.EdDSAPublicKeySpec
 import net.i2p.crypto.eddsa.spec.EdDSANamedCurveTable
+import net.i2p.crypto.eddsa.spec.EdDSAPrivateKeySpec
+import net.i2p.crypto.eddsa.spec.EdDSAPublicKeySpec
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
