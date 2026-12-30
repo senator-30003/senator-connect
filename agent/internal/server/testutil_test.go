@@ -189,7 +189,7 @@ func (e *testEnv) restart() {
 
 func dialPin(t *testing.T, ts *httptest.Server, certSHA string) (*websocket.Conn, error) {
 	t.Helper()
-	url := "wss" + strings.TrimPrefix(ts.URL, "http") + "/ws"
+	url := strings.Replace(ts.URL, "https://", "wss://", 1) + "/ws"
 	dialer := websocket.Dialer{
 		HandshakeTimeout: 5 * time.Second,
 		TLSClientConfig: &tls.Config{
