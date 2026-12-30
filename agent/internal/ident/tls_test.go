@@ -1,3 +1,5 @@
+package ident_test
+
 import (
 	"bytes"
 	"crypto/ecdsa"
