@@ -64,7 +64,7 @@ func TestPairErrors(t *testing.T) {
 	sendFrame(t, conn, proto.TypePairBegin, "pair-y", proto.PairBeginPayload{
 		Code: wrong, ClientPub: clientPub, ClientName: "Phone", ClientNonce: nonce,
 	})
-	expectError(t, readFrame(t, conn), proto.CodePairTooManyAttempts)
+	expectError(t, readFrame(t, conn), proto.CodePairTooMany)
 	_ = conn.Close()
 
 	// Неверная подпись pair_finish.
